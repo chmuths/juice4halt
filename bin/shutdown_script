@@ -1,28 +1,26 @@
 #!/bin/bash
 
 GPIO_PIN=25
+GPIO_CHIP="gpiochip0"
 
-# 1. Passer GPIO25 en sortie à l'état BAS (0) pendant 100ms pour signaler au J4H que le RPi est prêt
+# 1. Impulsion LOW de 100ms pour signaler au J4H que le RPi est prêt
 pinctrl set $GPIO_PIN op dl
 sleep 0.1s
-
-# 2. Repasser GPIO25 en entrée (ip) et attendre qu'il remonte à l'état HAUT
 pinctrl set $GPIO_PIN ip
 sleep 0.1s
 
-pinval1="hi"
-pinval2="hi"
-
-# 3. Double lecture espacée de 200ms pour détecter une coupure (état "lo") tout en ignorant les impulsions de reboot
-while [ "$pinval1" != "lo" ] || [ "$pinval2" != "lo" ]
-do
-    # pinctrl get affiche par exemple : "25: ip    -- | hi // GPIO25 = input"
-    pinval1=$(pinctrl get $GPIO_PIN | grep -oE '\b(hi|lo)\b')
+# 2. Attente passive (0% CPU) d'un front descendant sur GPIO25 (syntaxe libgpiod v2)
+while true; do
+    gpiomon -c "$GPIO_CHIP" -e falling -n 1 "$GPIO_PIN" > /dev/null
     sleep 0.2s
-    pinval2=$(pinctrl get $GPIO_PIN | grep -oE '\b(hi|lo)\b')
+
+    # Vérification après 200ms : si la broche est toujours à "lo", la coupure est confirmée
+    if pinctrl get $GPIO_PIN | grep -q '\blo\b'; then
+        break
+    fi
 done
 
-# 4. Coupure confirmée : passer GPIO25 en sortie à l'état BAS (0)
+# 3. Coupure confirmée : passer GPIO25 en sortie à l'état BAS (0)
 pinctrl set $GPIO_PIN op dl
 
 echo "Juice4halt: Power failure, RPi will now shut down."
