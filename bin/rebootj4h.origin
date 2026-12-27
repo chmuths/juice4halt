@@ -1,0 +1,15 @@
+#!/bin/bash
+# Ce fichier doit être placé dans /usr/local/bin
+# S'utilise avec sudo rebootj4h
+
+GPIO_PIN=25
+
+# Envoyer une impulsion LOW de 100ms sur GPIO25 pour prévenir le Juice4halt
+# qu'il s'agit d'un redémarrage et qu'il ne doit pas couper le 5V.
+# (Le service shutdown_script ignore cette impulsion grâce à sa double lecture de 200ms)
+pinctrl set $GPIO_PIN op dl
+sleep 0.1s
+pinctrl set $GPIO_PIN ip
+
+echo "Juice4halt: Redémarrage du Raspberry Pi en cours..."
+/usr/bin/systemctl reboot

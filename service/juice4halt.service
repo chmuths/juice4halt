@@ -1,0 +1,11 @@
+[Unit]
+Description=Juice4Halt (arrêt propre sur coupure d'alimentation)
+After=multi-user.target
+
+[Service]
+ExecStart=/home/pi/juice4halt/bin/shutdown_script
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target
